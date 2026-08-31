@@ -319,6 +319,13 @@
 
   <!-- 앱 로직 스크립트 -->
   <script>
+    // ==============================================================================
+    // ⚙️ [교수자 설정] 구글 스프레드시트 웹 앱(Web App) 배포 URL
+    // 아래 큰따옴표("") 사이에 복사하신 구글 Apps Script 배포 URL을 붙여넣어 주세요!
+    // 예시: const DEFAULT_GOOGLE_SHEET_URL = "https://script.google.com/macros/s/.../exec";
+    // ==============================================================================
+    const DEFAULT_GOOGLE_SHEET_URL = ""; 
+
     // ==========================================
     // 1. 발음 진단지 문항 전체 데이터 (초급/중급)
     // ==========================================
@@ -443,8 +450,8 @@
     let recognition = null;
     let recordedSTTText = "";
 
-    // 기본 Google Apps Script URL (교수자가 모달에서 수정 가능)
-    let googleAppScriptUrl = localStorage.getItem('korean_diag_sheet_url') || "";
+    // 기본 Google Apps Script URL (상단 지정값 또는 로컬 스토리지 우선 적용)
+    let googleAppScriptUrl = localStorage.getItem('korean_diag_sheet_url') || DEFAULT_GOOGLE_SHEET_URL;
 
     // ==========================================
     // 3. 음성 인식 및 TTS 초기화
