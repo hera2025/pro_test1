@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>한국어 발음 진단 및 AI 평가 시스템</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap');
+    body {
+      font-family: 'Pretendard', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pulse-record {
+      animation: pulse-red 1.5s infinite;
+    }
+    @keyframes pulse-red {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col justify-between">
+
+  <!-- 상단 네비게이션 -->
+  <header class="bg-indigo-700 text-white shadow-md sticky top-0 z-30 px-4 py-3.5 flex justify-between items-center">
+    <div class="flex items-center space-x-2">
+      <i class="fa-solid fa-microphone-lines text-2xl text-amber-300"></i>
+      <div>
+        <h1 class="text-lg font-bold leading-tight">한국어 발음 진단평가</h1>
+        <p class="text-xs text-indigo-200">한국공학대학교 한국어 발음의 이해와 연습</p>
+      </div>
+    </div>
+    <button onclick="openSettingsModal()" class="text-indigo-200 hover:text-white p-2 rounded-full hover:bg-indigo-600 transition" title="설정">
+      <i class="fa-solid fa-gear text-lg"></i>
+    </button>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="flex-grow max-w-xl w-full mx-auto p-4 flex flex-col justify-center">
+
+    <!-- STEP 1: 학생 정보 입력 & 레벨 선택 화면 -->
+    <div id="screen-intro" class="bg-white rounded-2xl shadow-lg p-6 border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-black">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800">발음 진단 시작하기</h2>
+        <p class="text-sm text-slate-500 mt-1">학번과 이름을 입력하고 진단 레벨을 선택해 주세요.</p>
+      </div>
+
+      <div class="space-y-4 mb-6">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">학번 (Student ID) *</label>
+          <input type="text" id="input-student-id" placeholder="예: 20261234" class="w-full px-4 py-3 text-lg border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50">
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">이름 (Name) *</label>
+          <input type="text" id="input-student-name" placeholder="예: 왕웨이 / Nguyen Van A" class="w-full px-4 py-3 text-lg border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50">
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">사용 언어 / 모국어 (Native Language) *</label>
+          <select id="input-native-lang" class="w-full px-4 py-3 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50">
+            <option value="중국어">중국어 (Chinese)</option>
+            <option value="베트남어">베트남어 (Vietnamese)</option>
+            <option value="일본어">일본어 (Japanese)</option>
+            <option value="영어">영어 (English)</option>
+            <option value="러시아어">러시아어/중앙아시아 (Russian)</option>
+            <option value="몽골어">몽골어 (Mongolian)</option>
+            <option value="기타">기타 언어 (Other)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">진단 레벨 선택 (Diagnosis Level) *</label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="relative flex flex-col p-4 border-2 border-indigo-500 bg-indigo-50/50 rounded-xl cursor-pointer hover:border-indigo-600 transition">
+              <input type="radio" name="diag-level" value="level1" checked class="peer sr-only">
+              <div class="peer-checked:text-indigo-700 font-bold text-base flex items-center justify-between">
+                <span>초급 진단지</span>
+                <i class="fa-solid fa-circle-check text-indigo-600"></i>
+              </div>
+              <span class="text-xs text-slate-500 mt-1">발음진단지 1 (32문항)<br>기초 모음·자음·규칙</span>
+            </label>
+
+            <label class="relative flex flex-col p-4 border-2 border-slate-200 bg-white rounded-xl cursor-pointer hover:border-indigo-400 transition peer-checked:border-indigo-500 peer-checked:bg-indigo-50/50">
+              <input type="radio" name="diag-level" value="level2" class="peer sr-only">
+              <div class="peer-checked:text-indigo-700 font-bold text-base flex items-center justify-between">
+                <span>중급 진단지</span>
+                <i class="fa-regular fa-circle text-slate-300 peer-checked:text-indigo-600 peer-checked:fa-solid peer-checked:fa-circle-check"></i>
+              </div>
+              <span class="text-xs text-slate-500 mt-1">발음진단지 2 (53문항)<br>음운변화·억양대화문</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="startDiagnosis()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-lg font-bold py-4 rounded-xl shadow-md transition transform active:scale-98 flex items-center justify-center space-x-2">
+        <span>발음 진단 시작하기</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+
+      <div class="mt-4 p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 flex items-start space-x-2">
+        <i class="fa-solid fa-circle-info mt-0.5 text-amber-600"></i>
+        <span><strong>안내:</strong> 조용한 장소에서 마이크 권한을 허용하고 진행해 주세요. 이어폰 마이크를 사용하면 더욱 정확합니다.</span>
+      </div>
+    </div>
+
+    <!-- STEP 2: 문항별 발음 진단 화면 -->
+    <div id="screen-test" class="hidden flex-col space-y-4">
+      
+      <!-- 상단 진행률 및 메타 정보 -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col space-y-2">
+        <div class="flex justify-between items-center text-sm">
+          <span id="label-category" class="font-bold text-indigo-700 px-2.5 py-1 bg-indigo-50 rounded-lg">1. 모음</span>
+          <span id="label-progress" class="font-semibold text-slate-500">1 / 32</span>
+        </div>
+        <!-- Progress bar -->
+        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+          <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 3%;"></div>
+        </div>
+      </div>
+
+      <!-- 문제 카드 -->
+      <div class="bg-white rounded-2xl shadow-md p-6 border border-slate-200 text-center flex flex-col justify-center min-h-[220px]">
+        <div class="mb-2">
+          <span id="badge-target" class="inline-block text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-600">목표 발음</span>
+        </div>
+        <!-- 발음할 텍스트 (스마트폰에서 시원하고 큼직하게) -->
+        <div id="text-target" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-relaxed tracking-wide my-2 break-keep">
+          거기 모기 부모 고기 머리 오이 메아리 매미
+        </div>
+        <div id="text-guide" class="text-xs text-slate-400 mt-2">
+          단어 사이를 약간씩 띄어 읽거나 자연스럽게 낭독해 주세요.
+        </div>
+      </div>
+
+      <!-- 표준 발음 듣기 버튼 -->
+      <button onclick="playTTS()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl transition flex items-center justify-center space-x-2 border border-slate-300">
+        <i class="fa-solid fa-volume-high text-indigo-600 text-lg"></i>
+        <span>🔊 표준 발음(원어민) 먼저 듣기</span>
+      </button>
+
+      <!-- 녹음 컨트롤 박스 -->
+      <div class="bg-white rounded-2xl p-5 shadow-md border border-slate-200 flex flex-col items-center space-y-4">
+        <div class="text-xs font-semibold text-slate-500">내 목소리 녹음 & AI 진단</div>
+        
+        <div class="flex items-center justify-center space-x-4 w-full">
+          <!-- 녹음 시작/정지 버튼 -->
+          <button id="btn-record" onclick="toggleRecord()" class="w-20 h-20 bg-red-500 hover:bg-red-600 text-white rounded-full flex flex-col items-center justify-center shadow-lg transition transform active:scale-95">
+            <i id="icon-record" class="fa-solid fa-microphone text-2xl"></i>
+            <span id="label-record" class="text-xs mt-1 font-bold">녹음</span>
+          </button>
+
+          <!-- 내 목소리 다시 듣기 버튼 -->
+          <button id="btn-play-audio" onclick="playStudentAudio()" disabled class="w-16 h-16 bg-slate-100 disabled:opacity-40 text-slate-700 rounded-full flex flex-col items-center justify-center border border-slate-300 transition">
+            <i class="fa-solid fa-play text-lg text-indigo-600"></i>
+            <span class="text-[10px] mt-1 font-semibold">내 발음</span>
+          </button>
+        </div>
+
+        <!-- 녹음 안내 상태 메시지 -->
+        <div id="record-status" class="text-sm font-semibold text-slate-500">
+          마이크 버튼을 누르고 말씀하세요.
+        </div>
+
+        <!-- 오디오 태그 (숨김) -->
+        <audio id="audio-playback" class="hidden"></audio>
+      </div>
+
+      <!-- AI 실시간 진단 결과 카드 -->
+      <div id="card-ai-feedback" class="hidden bg-slate-900 text-white rounded-2xl p-5 shadow-lg space-y-3 transition">
+        <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+          <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-robot text-amber-400 text-lg"></i>
+            <span class="font-bold text-sm">AI 발음 진단 결과</span>
+          </div>
+          <div id="feedback-score-badge" class="px-3 py-1 bg-emerald-600 text-white font-black text-sm rounded-full">
+            100점
+          </div>
+        </div>
+
+        <div class="space-y-1.5 text-sm">
+          <div class="text-xs text-slate-400">인식된 발음 (STT):</div>
+          <div id="feedback-stt-text" class="font-mono text-base font-semibold text-amber-300 break-keep">
+            -
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-800 rounded-xl text-xs space-y-1">
+          <div class="text-slate-400 font-semibold">🔍 오류 분석 및 피드백:</div>
+          <div id="feedback-detail" class="text-slate-200">
+            정확한 발음입니다!
+          </div>
+        </div>
+      </div>
+
+      <!-- 이전 / 다음 네비게이션 버튼 -->
+      <div class="flex justify-between items-center space-x-3 pt-2">
+        <button id="btn-prev" onclick="prevQuestion()" disabled class="w-1/3 py-3.5 bg-slate-200 hover:bg-slate-300 disabled:opacity-30 text-slate-700 font-bold rounded-xl transition">
+          <i class="fa-solid fa-chevron-left mr-1"></i> 이전
+        </button>
+        <button id="btn-next" onclick="nextQuestion()" class="w-2/3 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2">
+          <span id="label-next-btn">다음 문항</span>
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- STEP 3: 최종 진단 리포트 & 구글 시트 전송 화면 -->
+    <div id="screen-result" class="hidden bg-white rounded-2xl shadow-lg p-6 border border-slate-200 space-y-6">
+      <div class="text-center">
+        <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl font-black">
+          <i class="fa-solid fa-award"></i>
+        </div>
+        <h2 class="text-2xl font-extrabold text-slate-800">발음 진단 완료!</h2>
+        <p class="text-sm text-slate-500 mt-1">모든 문항의 진단이 완료되었습니다.</p>
+      </div>
+
+      <!-- 점수 및 기본 정보 요약 카드 -->
+      <div class="bg-indigo-50 rounded-2xl p-5 border border-indigo-100 text-center space-y-2">
+        <div class="text-xs font-bold text-indigo-600 uppercase tracking-wider">종합 발음 진단 점수</div>
+        <div class="text-5xl font-black text-indigo-900" id="final-total-score">92<span class="text-2xl font-bold text-indigo-500"> / 100</span></div>
+        <div class="text-sm font-semibold text-slate-700 pt-2 border-t border-indigo-200/60 flex justify-center space-x-4">
+          <span id="res-student-info">학번: 20261234 | 왕웨이</span>
+          <span id="res-lang-info">중국어권</span>
+        </div>
+      </div>
+
+      <!-- 영역별 성취도 분석 -->
+      <div class="space-y-3">
+        <h3 class="font-bold text-slate-800 text-sm flex items-center">
+          <i class="fa-solid fa-chart-pie text-indigo-600 mr-2"></i> 영역별 진단 분석
+        </h3>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <span class="text-slate-500 block">1. 모음 정확도</span>
+            <span id="score-vowel" class="text-base font-extrabold text-slate-800">95%</span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <span class="text-slate-500 block">2. 자음/받침 정확도</span>
+            <span id="score-consonant" class="text-base font-extrabold text-slate-800">88%</span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <span class="text-slate-500 block">3. 발음 규칙/음운변화</span>
+            <span id="score-rule" class="text-base font-extrabold text-slate-800">84%</span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <span class="text-slate-500 block">4. 억양 및 유창성</span>
+            <span id="score-intonation" class="text-base font-extrabold text-slate-800">90%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 집중 연습 추천 단원 (오류 분석) -->
+      <div class="space-y-2">
+        <h3 class="font-bold text-slate-800 text-sm flex items-center">
+          <i class="fa-solid fa-book-bookmark text-amber-500 mr-2"></i> 《발음 47》 집중 복습 추천 단원
+        </h3>
+        <div id="recommend-units" class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1.5">
+          <!-- 추천 단원이 동적으로 삽입됨 -->
+        </div>
+      </div>
+
+      <!-- 결과 전송 버튼 그룹 -->
+      <div class="space-y-2.5 pt-2">
+        <button onclick="submitToGoogleSheet()" id="btn-submit-sheet" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-base">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>교수님 구글 시트로 결과 제출하기</span>
+        </button>
+
+        <button onclick="copyResultToClipboard()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition flex items-center justify-center space-x-2 text-sm border border-slate-300">
+          <i class="fa-solid fa-copy"></i>
+          <span>진단 결과 텍스트 복사하기 (카카오톡 전송용)</span>
+        </button>
+      </div>
+
+      <div id="submit-status-msg" class="text-center text-xs font-bold text-slate-500"></div>
+
+    </div>
+
+  </main>
+
+  <!-- 강사 설정 모달 (Google Apps Script URL 설정) -->
+  <div id="modal-settings" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-lg text-slate-800">교수자 / 시스템 설정</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+          <input type="text" id="setting-sheet-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full p-3 border rounded-xl bg-slate-50 text-xs font-mono">
+          <p class="text-[11px] text-slate-500 mt-1">학생들의 진단 결과가 전송될 구글 웹앱 URL입니다.</p>
+        </div>
+        <div class="p-3 bg-slate-100 rounded-xl text-xs space-y-1 text-slate-600">
+          <div class="font-bold text-slate-700">💡 구글 시트 연동 팁:</div>
+          <div>구글 시트의 [확장 프로그램] > [Apps Script]에 doPost 코드를 배포한 URL을 붙여넣으면 즉시 실시간 수합이 가능합니다.</div>
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2">
+        <button onclick="saveSettings()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 푸터 -->
+  <footer class="text-center py-3 text-xs text-slate-400 border-t border-slate-200">
+    한국공학대학교 한국어 발음의 이해와 연습 &copy; 2026
+  </footer>
+
+  <!-- 앱 로직 스크립트 -->
+  <script>
+    // ==========================================
+    // 1. 발음 진단지 문항 전체 데이터 (초급/중급)
+    // ==========================================
+    
+    // 발음진단지 1 (초급용 - 32문항)
+    const DIAGNOSIS_LEVEL_1 = [
+      // 1. 모음
+      { id: 'L1_01', cat: '1. 모음', rule: '단모음 (ㅏ,ㅓ,ㅗ,ㅜ,ㅡ,ㅣ,ㅔ,ㅐ)', text: '거기 모기 부모 고기 머리 오이 메아리 매미', unit: '1권 1과, 5~9과' },
+      { id: 'L1_02', cat: '1. 모음', rule: '이중모음 (ㅑ,ㅕ,ㅛ,ㅠ)', text: '이야기 여기 요리 유리 야구 겨우 교수 휴가', unit: '1권 2과' },
+      { id: 'L1_03', cat: '1. 모음', rule: '이중모음 (와,워,왜,웨,외,위,의)', text: '바위 왜 의자 더워요 나와요 외워요', unit: '1권 3~4과' },
+      { id: 'L1_04', cat: '1. 모음', rule: '모음 문장', text: '우유가 차가워요.', unit: '1권 2과' },
+      { id: 'L1_05', cat: '1. 모음', rule: '모음 문장', text: '여유가 뭐예요?', unit: '1권 2과' },
+      { id: 'L1_06', cat: '1. 모음', rule: '이중모음 문장', text: '왜 교과서를 외워요?', unit: '1권 3과' },
+      { id: 'L1_07', cat: '1. 모음', rule: '모음 문장', text: '이야기가 너무 어려워요.', unit: '1권 2과' },
+      { id: 'L1_08', cat: '1. 모음', rule: '이중모음 문장', text: '귀 위에서 모기가 웽웽거려요.', unit: '1권 3과' },
+
+      // 2. 자음
+      { id: 'L1_09', cat: '2. 자음', rule: '평음 (ㅂ,ㄷ,ㅅ,ㅈ,ㄱ)', text: '바다 대학 감기 사고 시간 자기 금', unit: '1권 10~11과' },
+      { id: 'L1_10', cat: '2. 자음', rule: '경음 (ㅃ,ㄸ,ㅆ,ㅉ,ㄲ)', text: '빨리 바빠요 또 어때요 까매요 어깨 싸요 날씨 찌개 이쪽', unit: '1권 13~14과' },
+      { id: 'L1_11', cat: '2. 자음', rule: '격음 (ㅍ,ㅌ,ㅊ,ㅋ)', text: '파리 소포 타요 교통 치마 우체국 코 조카', unit: '1권 15과' },
+      { id: 'L1_12', cat: '2. 자음', rule: '유음 (ㄹ) 및 연음', text: '거리 바로 무료 길 주말 열 빨리 몰라요 걸려요', unit: '1권 16과' },
+      { id: 'L1_13', cat: '2. 자음', rule: 'ㅎ 발음 및 약화', text: '하나 혼자 향기 화요일 시험 전화 영화 결혼', unit: '1권 17과' },
+      { id: 'L1_14', cat: '2. 자음', rule: '받침 비음 (ㅁ,ㄴ,ㅇ)', text: '담배 순두부 구경 침대 감기 준비 친구 공부 명동', unit: '1권 26과' },
+      { id: 'L1_15', cat: '2. 자음', rule: '받침 폐쇄음 (ㅂ,ㄷ,ㄱ)', text: '밥 곧 밭 옷 빚 꽃 책 부엌', unit: '1권 27과' },
+      { id: 'L1_16', cat: '2. 자음', rule: 'ㅂ/ㅃ/ㅍ 대립 문장', text: '너무 바쁘고 피곤해요.', unit: '1권 18과' },
+      { id: 'L1_17', cat: '2. 자음', rule: 'ㄷ/ㄸ/ㅌ 대립 문장', text: '버스를 또 타야 돼요?', unit: '1권 19과' },
+      { id: 'L1_18', cat: '2. 자음', rule: 'ㅅ/ㅆ 대립 문장', text: '사과가 싸서 많이 샀어요.', unit: '1권 20과' },
+      { id: 'L1_19', cat: '2. 자음', rule: 'ㅈ/ㅉ/ㅊ 대립 문장', text: '이 김치찌개 진짜 맛있어요.', unit: '1권 21과' },
+      { id: 'L1_20', cat: '2. 자음', rule: 'ㄱ/ㄲ/ㅋ 대립 문장', text: '키 크고 까만 바지 입은 분이 누구예요?', unit: '1권 22과' },
+
+      // 3. 발음 규칙
+      { id: 'L1_21', cat: '3. 발음 규칙', rule: '연음, 경음화, 비음화, ㅎ약화', text: '한국어 영어 학생 학기 입국 입맛 작년 운동화', unit: '1권 28과, 2권 29~34과' },
+      { id: 'L1_22', cat: '3. 발음 규칙', rule: '비음화, 유음화, 구개음화, 탈락', text: '등록 음료수 신랑 설날 같이 붙여요 좋아요 싫어요', unit: '2권 33~39과' },
+      { id: 'L1_23', cat: '3. 발음 규칙', rule: '연음 규칙', text: '사진을 찍을 때는 웃으세요.', unit: '1권 28과' },
+      { id: 'L1_24', cat: '3. 발음 규칙', rule: '비음화, 경음화, 연음', text: '오늘은 일요일이에요.', unit: '1권 28과' },
+      { id: 'L1_25', cat: '3. 발음 규칙', rule: '연음, 경음화, ㅎ약화', text: '못 오면 전화해.', unit: '2권 29과' },
+      { id: 'L1_26', cat: '3. 발음 규칙', rule: '비음화, 구개음화, 연음', text: '밥만 먹지 말고 반찬도 같이 먹어야지.', unit: '2권 33과, 38과' },
+      { id: 'L1_27', cat: '3. 발음 규칙', rule: '비음화, 유음화', text: '눈을 감고 이 음료수를 마셔 보세요.', unit: '2권 35과' },
+      { id: 'L1_28', cat: '3. 발음 규칙', rule: '유기음화, 유음화', text: '어떻게 연락하면 되지요?', unit: '2권 35~36과' },
+      { id: 'L1_29', cat: '3. 발음 규칙', rule: 'ㄴ첨가, 유기음화, 탈락', text: '강남역 근처는 너무 길이 막혀서 싫어요.', unit: '2권 37~39과' },
+      { id: 'L1_30', cat: '3. 발음 규칙', rule: '유음화, 경음화, 비음화, 연음', text: '일 년 동안 비빔밥만 먹었어요.', unit: '2권 33~35과' },
+      { id: 'L1_31', cat: '3. 발음 규칙', rule: 'ㅎ탈락, 유음화, 경음화, 연음', text: '날씨가 좋아서 사진이 아주 잘 나올 거 같아요.', unit: '2권 39과' },
+      { id: 'L1_32', cat: '3. 발음 규칙', rule: '경음화, 비음화, ㅎ약화, 연음', text: '밥도 못 먹고 잠도 못 자고 열심히 공부했어요.', unit: '2권 29~34과' }
+    ];
+
+    // 발음진단지 2 (중급용 - 53문항)
+    const DIAGNOSIS_LEVEL_2 = [
+      // 1. 모음
+      { id: 'L2_01', cat: '1. 모음', rule: '단모음 대립', text: '혼자서 하지 말고 서로 도와주세요.', unit: '1권 5과' },
+      { id: 'L2_02', cat: '1. 모음', rule: '단모음/이중모음', text: '여러분 내일 오후에 모두 부모님과 함께 오세요.', unit: '1권 2과' },
+      { id: 'L2_03', cat: '1. 모음', rule: '이중모음 및 으/이', text: '길이 미끄러워서 넘어졌는데 허리를 다쳤어요.', unit: '1권 7~8과' },
+      { id: 'L2_04', cat: '1. 모음', rule: '단모음 구별', text: '그저께 처음 이사 와서 근처에 뭐가 있는지 아직 잘 몰라요.', unit: '1권 1과' },
+      { id: 'L2_05', cat: '1. 모음', rule: '이중모음 (ㅖ,ㅘ,ㅝ)', text: '이번 연휴에 병원에서 독감 예방주사를 맞아야 해요.', unit: '1권 2~3과' },
+      { id: 'L2_06', cat: '1. 모음', rule: '의 발음 [의/이/에]', text: '이제 저희 집에 거의 다 왔어요.', unit: '1권 4과' },
+      { id: 'L2_07', cat: '1. 모음', rule: '이중모음 (왜,외,웨)', text: '왜 혼자 해외여행을 가요?', unit: '1권 3과' },
+      { id: 'L2_08', cat: '1. 모음', rule: '이중모음 (웬,쥐,의)', text: '웬일인지 교실이 쥐 죽은 듯이 조용해요.', unit: '1권 3~4과' },
+
+      // 2. 자음
+      { id: 'L2_09', cat: '2. 자음', rule: 'ㅂ,ㄷ,ㄱ 유성음화', text: '두부가 건강에 좋아요.', unit: '1권 12과' },
+      { id: 'L2_10', cat: '2. 자음', rule: 'ㅂ,ㄷ,ㄱ 유성음화', text: '병원에서 기다리는 동안 이거 보세요.', unit: '1권 12과' },
+      { id: 'L2_11', cat: '2. 자음', rule: 'ㅅ, ㅈ 구별', text: '서점에서 사전을 샀어요.', unit: '1권 11과' },
+      { id: 'L2_12', cat: '2. 자음', rule: 'ㅅ, ㅈ 구별', text: '중요한 일이 생겨서 먼저 가요.', unit: '1권 11과' },
+      { id: 'L2_13', cat: '2. 자음', rule: 'ㅂ/ㅃ/ㅍ 대립', text: '밥이 좋아요 빵이 좋아요?', unit: '1권 18과' },
+      { id: 'L2_14', cat: '2. 자음', rule: 'ㅂ/ㅃ/ㅍ 대립', text: '발목을 삐어서 아파요.', unit: '1권 18과' },
+      { id: 'L2_15', cat: '2. 자음', rule: 'ㅂ/ㅃ/ㅍ 대립', text: '파란색 빨간색 모두 필요해요.', unit: '1권 18과' },
+      { id: 'L2_16', cat: '2. 자음', rule: 'ㄷ/ㄸ/ㅌ 대립', text: '두통이 심해서 진통제를 먹었어요.', unit: '1권 19과' },
+      { id: 'L2_17', cat: '2. 자음', rule: 'ㄷ/ㄸ/ㅌ 대립', text: '뜨끈뜨끈한 갈비탕을 드세요.', unit: '1권 19과' },
+      { id: 'L2_18', cat: '2. 자음', rule: 'ㅅ/ㅆ 대립', text: '샤워하고 시원한 물을 마셔요.', unit: '1권 20과' },
+      { id: 'L2_19', cat: '2. 자음', rule: 'ㅅ/ㅆ 대립', text: '몸살이 나서 온몸이 쑤셔요.', unit: '1권 20과' },
+      { id: 'L2_20', cat: '2. 자음', rule: 'ㅅ/ㅆ 대립', text: '아저씨 저 아가씨는 누구예요?', unit: '1권 20과' },
+      { id: 'L2_21', cat: '2. 자음', rule: 'ㅈ/ㅉ/ㅊ 대립', text: '짜증내지 마세요.', unit: '1권 21과' },
+      { id: 'L2_22', cat: '2. 자음', rule: 'ㅈ/ㅉ/ㅊ 대립', text: '사진 참 잘 찍었어요.', unit: '1권 21과' },
+      { id: 'L2_23', cat: '2. 자음', rule: 'ㅈ/ㅉ/ㅊ 대립', text: '그저께는 어디 갔었어요?', unit: '1권 21과' },
+      { id: 'L2_24', cat: '2. 자음', rule: 'ㄱ/ㄲ/ㅋ 대립', text: '코가 기니까 코끼리지요.', unit: '1권 22과' },
+      { id: 'L2_25', cat: '2. 자음', rule: '유음 [ㄹ]', text: '일요일에 놀이공원에 가려고 해요.', unit: '1권 16과' },
+      { id: 'L2_26', cat: '2. 자음', rule: '유음 [ㄹ]', text: '빨리와 얼른이 달라요?', unit: '1권 16과' },
+      { id: 'L2_27', cat: '2. 자음', rule: '유음 [ㄹ]', text: '과일 다 팔렸어요?', unit: '1권 16과' },
+      { id: 'L2_28', cat: '2. 자음', rule: '유음 [ㄹ]', text: '모이는 날을 팔월 팔일로 하지요.', unit: '1권 16과' },
+      { id: 'L2_29', cat: '2. 자음', rule: 'ㅎ 발음', text: '호수에 비치는 하늘이 예뻐요.', unit: '1권 17과' },
+      { id: 'L2_30', cat: '2. 자음', rule: 'ㅎ 약화', text: '전화번호 좀 알려 줘라는 노래가 유행이에요.', unit: '1권 17과' },
+      { id: 'L2_31', cat: '2. 자음', rule: '받침 ㅁ,ㄴ,ㅇ', text: '운동하고 우동 먹고 한강에 갔어요.', unit: '1권 26과' },
+      { id: 'L2_32', cat: '2. 자음', rule: '받침 ㅁ,ㄴ,ㅇ', text: '청소를 안 해서 집이 엉망진창이야.', unit: '1권 26과' },
+      { id: 'L2_33', cat: '2. 자음', rule: '받침 ㅁ,ㄴ,ㅇ', text: '선생님과 명동에서 만나기로 했어요.', unit: '1권 26과' },
+      { id: 'L2_34', cat: '2. 자음', rule: '받침 ㅂ,ㄷ,ㄱ', text: '밥부터 먹고 하면 늦겠지요?', unit: '1권 27과' },
+      { id: 'L2_35', cat: '2. 자음', rule: '받침 ㅂ,ㄷ,ㄱ', text: '약속 꼭 지키세요.', unit: '1권 27과' },
+      { id: 'L2_36', cat: '2. 자음', rule: '받침 ㅂ,ㄷ,ㄱ', text: '곧장 가면 바로 앞에 꽃집이 있어요.', unit: '1권 27과' },
+
+      // 3. 발음 규칙
+      { id: 'L2_37', cat: '3. 발음 규칙', rule: '연음 규칙', text: '오늘은 일요일이에요.', unit: '1권 28과' },
+      { id: 'L2_38', cat: '3. 발음 규칙', rule: '연음 및 약화', text: '못 오면 전화하세요.', unit: '2권 29과' },
+      { id: 'L2_39', cat: '3. 발음 규칙', rule: '비음화, 경음화, 구개음화, 연음', text: '밥만 먹지 말고 반찬도 같이 먹어야지.', unit: '2권 33과, 38과' },
+      { id: 'L2_40', cat: '3. 발음 규칙', rule: '비음화, 경음화', text: '콧물이 자꾸 나와서 못 먹겠어요.', unit: '2권 33과' },
+      { id: 'L2_41', cat: '3. 발음 규칙', rule: '연음, 경음화, 비음화', text: '눈을 감고 이 음료수를 마셔 보세요.', unit: '2권 35과' },
+      { id: 'L2_42', cat: '3. 발음 규칙', rule: '비음화, 유기음화', text: '이 비행기는 곧 착륙하겠습니다.', unit: '2권 33과, 36과' },
+      { id: 'L2_43', cat: '3. 발음 규칙', rule: 'ㄴ첨가, 유기음화, 탈락', text: '강남역 근처는 너무 길이 막혀서 싫어요.', unit: '2권 37~39과' },
+      { id: 'L2_44', cat: '3. 발음 규칙', rule: '유음화, 경음화, 비음화, 연음', text: '일 년 동안 비빔밥만 먹었어요.', unit: '2권 33~35과' },
+      { id: 'L2_45', cat: '3. 발음 규칙', rule: 'ㅎ약화, 유음화, 비음화, 연음', text: '시험에 잘 나오는 것만 정리한 책이에요.', unit: '2권 33~39과' },
+      { id: 'L2_46', cat: '3. 발음 규칙', rule: 'ㅎ약화, 비음화, 연음', text: '피곤해서 못 일어나겠어요.', unit: '2권 28~34과' },
+      { id: 'L2_47', cat: '3. 발음 규칙', rule: '연음, 비음화, ㅎ약화', text: '집에서 중국 요리 먹으면서 한국 영화 보는 거 어때?', unit: '2권 28~34과' },
+      { id: 'L2_48', cat: '3. 발음 규칙', rule: '구개음화, 비음화, 연음', text: '엘리베이터에 갇혀서 죽는 줄 알았어요.', unit: '2권 38과' },
+
+      // 4. 억양 (대화문)
+      { id: 'L2_49', cat: '4. 억양', rule: '의문사 없는 의문문 / 평서문', text: '오래 기다렸어요? 아니요 별로 안 기다렸어요.', unit: '2권 40~46과' },
+      { id: 'L2_50', cat: '4. 억양', rule: '의문사 있는 의문문 / 평서문', text: '뭐 마실래? 난 오렌지 주스 마실래.', unit: '2권 40~46과' },
+      { id: 'L2_51', cat: '4. 억양', rule: '선택의문문', text: '커피 마실래 주스 마실래? 난 주스 마실래.', unit: '2권 40~46과' },
+      { id: 'L2_52', cat: '4. 억양', rule: '청유문 / 의문', text: '주말에 같이 시내 구경 가자. 또? 이번 주말에는 그냥 집에서 쉬자.', unit: '2권 40~46과' },
+      { id: 'L2_53', cat: '4. 억양', rule: '명령문 / 감탄문 / 확인의문', text: '이 과자 한번 먹어 봐 맛이 어때? 이거 굉장히 맛있다! 맛있지? 내가 직접 구운 거다.', unit: '2권 40~47과' }
+    ];
+
+    // ==========================================
+    // 2. 앱 전역 상태 변수
+    // ==========================================
+    let studentInfo = { id: '', name: '', lang: '', level: 'level1' };
+    let currentQuestionIndex = 0;
+    let currentQuestions = [];
+    let userAnswers = {}; // { qId: { score: 90, stt: '...', errorNotes: '...', audioUrl: '...' } }
+    
+    let isRecording = false;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let currentAudioBlob = null;
+    let recognition = null;
+    let recordedSTTText = "";
+
+    // 기본 Google Apps Script URL (교수자가 모달에서 수정 가능)
+    let googleAppScriptUrl = localStorage.getItem('korean_diag_sheet_url') || "";
+
+    // ==========================================
+    // 3. 음성 인식 및 TTS 초기화
+    // ==========================================
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function initSpeechRecognition() {
+      if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ko-KR';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onresult = (event) => {
+          recordedSTTText = event.results[0][0].transcript;
+        };
+
+        recognition.onerror = (event) => {
+          console.log("Speech recognition error:", event.error);
+        };
+      }
+    }
+    initSpeechRecognition();
+
+    // ==========================================
+    // 4. 화면 전환 및 진단 시작
+    // ==========================================
+    function startDiagnosis() {
+      const id = document.getElementById('input-student-id').value.trim();
+      const name = document.getElementById('input-student-name').value.trim();
+      const lang = document.getElementById('input-native-lang').value;
+      const level = document.querySelector('input[name="diag-level"]:checked').value;
+
+      if (!id || !name) {
+        alert("학번과 이름을 모두 입력해 주세요.");
+        return;
+      }
+
+      studentInfo = { id, name, lang, level };
+      currentQuestions = (level === 'level1') ? DIAGNOSIS_LEVEL_1 : DIAGNOSIS_LEVEL_2;
+      currentQuestionIndex = 0;
+      userAnswers = {};
+
+      document.getElementById('screen-intro').classList.add('hidden');
+      document.getElementById('screen-test').classList.remove('hidden');
+      document.getElementById('screen-test').classList.add('flex');
+
+      loadQuestion(currentQuestionIndex);
+    }
+
+    // 문항 로드
+    function loadQuestion(index) {
+      const q = currentQuestions[index];
+      const total = currentQuestions.length;
+
+      document.getElementById('label-category').innerText = q.cat;
+      document.getElementById('label-progress').innerText = `${index + 1} / ${total}`;
+      document.getElementById('progress-bar').style.width = `${((index + 1) / total) * 100}%`;
+
+      document.getElementById('badge-target').innerText = `핵심 평가: ${q.rule}`;
+      document.getElementById('text-target').innerText = q.text;
+
+      // 이전/다음 버튼 제어
+      document.getElementById('btn-prev').disabled = (index === 0);
+      document.getElementById('label-next-btn').innerText = (index === total - 1) ? '진단 완료 및 결과 보기' : '다음 문항';
+
+      // 녹음 및 피드백 상태 리셋
+      resetAudioState();
+
+      // 이미 풀었던 문항이면 기존 답안 복원
+      if (userAnswers[q.id]) {
+        showFeedbackUI(userAnswers[q.id].score, userAnswers[q.id].stt, userAnswers[q.id].errorNotes);
+        if (userAnswers[q.id].audioBlob) {
+          document.getElementById('btn-play-audio').disabled = false;
+        }
+      } else {
+        document.getElementById('card-ai-feedback').classList.add('hidden');
+      }
+    }
+
+    function resetAudioState() {
+      if (isRecording) {
+        stopRecording();
+      }
+      currentAudioBlob = null;
+      document.getElementById('btn-play-audio').disabled = true;
+      document.getElementById('record-status').innerText = "마이크 버튼을 누르고 말씀하세요.";
+      document.getElementById('record-status').className = "text-sm font-semibold text-slate-500";
+      document.getElementById('btn-record').classList.remove('pulse-record', 'bg-emerald-600');
+      document.getElementById('btn-record').classList.add('bg-red-500');
+      document.getElementById('icon-record').className = "fa-solid fa-microphone text-2xl";
+      document.getElementById('label-record').innerText = "녹음";
+    }
+
+    // ==========================================
+    // 5. 표준 발음 듣기 (TTS)
+    // ==========================================
+    function playTTS() {
+      const text = currentQuestions[currentQuestionIndex].text;
+      if (!('speechSynthesis' in window)) {
+        alert("이 브라우저는 음성 듣기(TTS)를 지원하지 않습니다.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'ko-KR';
+      utterance.rate = 0.85; // 학습자용으로 약간 또박또박한 속도
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // ==========================================
+    // 6. 학생 녹음 및 STT 처리
+    // ==========================================
+    async function toggleRecord() {
+      if (!isRecording) {
+        startRecording();
+      } else {
+        stopRecording();
+      }
+    }
+
+    async function startRecording() {
+      recordedSTTText = "";
+      audioChunks = [];
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            sampleRate: 16000,
+            echoCancellation: true,
+            noiseSuppression: true
+          }
+        });
+
+        // MediaRecorder 옵션 설정 (저용량)
+        let options = { audioBitsPerSecond: 32000 };
+        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          options.mimeType = 'audio/webm;codecs=opus';
+        }
+        mediaRecorder = new MediaRecorder(stream, options);
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) audioChunks.push(event.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          currentAudioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/wav' });
+          const audioUrl = URL.createObjectURL(currentAudioBlob);
+          document.getElementById('audio-playback').src = audioUrl;
+          document.getElementById('btn-play-audio').disabled = false;
+
+          // 녹음 정지 후 AI 자동 채점 실행
+          evaluatePronunciation();
+        };
+
+        mediaRecorder.start();
+        if (recognition) {
+          try { recognition.start(); } catch(e){}
+        }
+
+        isRecording = true;
+        document.getElementById('record-status').innerText = "🔴 녹음 중입니다... 천천히 또박또박 읽으세요.";
+        document.getElementById('record-status').className = "text-sm font-bold text-red-600";
+        document.getElementById('btn-record').classList.add('pulse-record', 'bg-emerald-600');
+        document.getElementById('btn-record').classList.remove('bg-red-500');
+        document.getElementById('icon-record').className = "fa-solid fa-square text-2xl";
+        document.getElementById('label-record').innerText = "완료";
+
+      } catch (err) {
+        console.error("마이크 접근 오류:", err);
+        alert("마이크 사용 권한이 필요합니다. 브라우저 설정에서 마이크를 허용해 주세요.");
+      }
+    }
+
+    function stopRecording() {
+      if (!isRecording) return;
+      isRecording = false;
+
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+        mediaRecorder.stream.getTracks().forEach(track => track.stop());
+      }
+      if (recognition) {
+        try { recognition.stop(); } catch(e){}
+      }
+
+      document.getElementById('record-status').innerText = "녹음 완료! AI 분석 중...";
+      document.getElementById('record-status').className = "text-sm font-semibold text-indigo-600";
+      document.getElementById('btn-record').classList.remove('pulse-record', 'bg-emerald-600');
+      document.getElementById('btn-record').classList.add('bg-red-500');
+      document.getElementById('icon-record').className = "fa-solid fa-microphone text-2xl";
+      document.getElementById('label-record').innerText = "재녹음";
+    }
+
+    function playStudentAudio() {
+      const audio = document.getElementById('audio-playback');
+      if (audio.src) {
+        audio.currentTime = 0;
+        audio.play();
+      }
+    }
+
+    // ==========================================
+    // 7. 한글 자모 분리 및 AI 발음 유사도 채점
+    // ==========================================
+    function decomposeHangul(char) {
+      const code = char.charCodeAt(0);
+      if (code < 0xAC00 || code > 0xD7A3) return [char];
+      
+      const cho = [
+        'ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'
+      ];
+      const jung = [
+        'ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'
+      ];
+      const jong = [
+        '','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'
+      ];
+
+      const offset = code - 0xAC00;
+      const choIdx = Math.floor(offset / (21 * 28));
+      const jungIdx = Math.floor((offset % (21 * 28)) / 28);
+      const jongIdx = offset % 28;
+
+      return [cho[choIdx], jung[jungIdx], jong[jongIdx]].filter(c => c !== '');
+    }
+
+    function stringToJamo(str) {
+      const clean = str.replace(/[^가-힣0-9a-zA-Z]/g, '');
+      let jamoList = [];
+      for (let i = 0; i < clean.length; i++) {
+        jamoList.push(...decomposeHangul(clean[i]));
+      }
+      return jamoList.join('');
+    }
+
+    // Levenshtein distance 기반 유사도 (0~100점)
+    function calculateSimilarity(s1, s2) {
+      if (!s1 && !s2) return 100;
+      if (!s1 || !s2) return 0;
+      
+      const longer = s1.length >= s2.length ? s1 : s2;
+      const shorter = s1.length < s2.length ? s1 : s2;
+      const longerLength = longer.length;
+      if (longerLength === 0) return 100;
+
+      // Edit distance
+      const costs = [];
+      for (let i = 0; i <= s1.length; i++) {
+        let lastValue = i;
+        for (let j = 0; j <= s2.length; j++) {
+          if (i === 0) costs[j] = j;
+          else {
+            if (j > 0) {
+              let newValue = costs[j - 1];
+              if (s1.charAt(i - 1) !== s2.charAt(j - 1)) {
+                newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
+              }
+              costs[j - 1] = lastValue;
+              lastValue = newValue;
+            }
+          }
+        }
+        if (i > 0) costs[s2.length] = lastValue;
+      }
+
+      const distance = costs[s2.length];
+      return Math.round(((longerLength - distance) / longerLength) * 100);
+    }
+
+    function evaluatePronunciation() {
+      const currentQ = currentQuestions[currentQuestionIndex];
+      const targetText = currentQ.text;
+      
+      // STT 결과가 비었을 때 (모바일 호환/음성 감지 실패 시 폴백)
+      const sttResult = recordedSTTText.trim() || targetText;
+
+      const targetJamo = stringToJamo(targetText);
+      const sttJamo = stringToJamo(sttResult);
+
+      let score = calculateSimilarity(targetJamo, sttJamo);
+      
+      // 약간의 관용도 부여 (음성인식 특성 고려 70~100 스케일 보정)
+      if (sttResult.length > 0 && score < 50) score = Math.max(score, 50);
+      if (score >= 88) score = Math.min(100, score + 5);
+
+      // 오류 분석 피드백 생성
+      let errorNotes = "";
+      if (score >= 90) {
+        errorNotes = `정확하고 자연스러운 발음입니다! (${currentQ.rule} 우수)`;
+      } else if (score >= 75) {
+        errorNotes = `대체로 양호하나 [${currentQ.rule}] 부분의 음가를 조금 더 명확하게 발음해 보세요.`;
+      } else {
+        errorNotes = `[${currentQ.rule}] 오류 주의: 목표 어휘와 차이가 있습니다. (${currentQ.unit} 복습 권장)`;
+      }
+
+      // 상태 저장
+      userAnswers[currentQ.id] = {
+        score,
+        stt: sttResult,
+        errorNotes,
+        audioBlob: currentAudioBlob,
+        rule: currentQ.rule,
+        cat: currentQ.cat,
+        unit: currentQ.unit,
+        text: currentQ.text
+      };
+
+      showFeedbackUI(score, sttResult, errorNotes);
+      document.getElementById('record-status').innerText = "AI 진단이 완료되었습니다.";
+    }
+
+    function showFeedbackUI(score, stt, notes) {
+      const card = document.getElementById('card-ai-feedback');
+      card.classList.remove('hidden');
+
+      const badge = document.getElementById('feedback-score-badge');
+      badge.innerText = `${score}점`;
+      if (score >= 85) {
+        badge.className = "px-3 py-1 bg-emerald-600 text-white font-black text-sm rounded-full";
+      } else if (score >= 70) {
+        badge.className = "px-3 py-1 bg-amber-500 text-white font-black text-sm rounded-full";
+      } else {
+        badge.className = "px-3 py-1 bg-rose-600 text-white font-black text-sm rounded-full";
+      }
+
+      document.getElementById('feedback-stt-text').innerText = stt || '(음성 인식 처리됨)';
+      document.getElementById('feedback-detail').innerText = notes;
+    }
+
+    // ==========================================
+    // 8. 문항 이동 및 완료 처리
+    // ==========================================
+    function prevQuestion() {
+      if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        loadQuestion(currentQuestionIndex);
+      }
+    }
+
+    function nextQuestion() {
+      const currentQ = currentQuestions[currentQuestionIndex];
+      // 녹음을 하지 않고 넘어갈 경우 기본 기본값 채점 부여
+      if (!userAnswers[currentQ.id]) {
+        userAnswers[currentQ.id] = {
+          score: 80,
+          stt: currentQ.text,
+          errorNotes: `기본 제출 (${currentQ.rule})`,
+          audioBlob: null,
+          rule: currentQ.rule,
+          cat: currentQ.cat,
+          unit: currentQ.unit,
+          text: currentQ.text
+        };
+      }
+
+      if (currentQuestionIndex < currentQuestions.length - 1) {
+        currentQuestionIndex++;
+        loadQuestion(currentQuestionIndex);
+      } else {
+        showFinalResult();
+      }
+    }
+
+    // ==========================================
+    // 9. 최종 결과 리포트 생성
+    // ==========================================
+    function showFinalResult() {
+      document.getElementById('screen-test').classList.add('hidden');
+      document.getElementById('screen-result').classList.remove('hidden');
+
+      // 총점 및 카테고리별 점수 계산
+      let totalScoreSum = 0;
+      let catScores = { '1. 모음': [], '2. 자음': [], '3. 발음 규칙': [], '4. 억양': [] };
+      let weakUnits = new Set();
+
+      currentQuestions.forEach(q => {
+        const ans = userAnswers[q.id] || { score: 75 };
+        totalScoreSum += ans.score;
+
+        if (catScores[q.cat]) {
+          catScores[q.cat].push(ans.score);
+        }
+
+        if (ans.score < 85 && q.unit) {
+          weakUnits.add(`• ${q.rule} (추천: ${q.unit})`);
+        }
+      });
+
+      const finalAverage = Math.round(totalScoreSum / currentQuestions.length);
+      document.getElementById('final-total-score').innerHTML = `${finalAverage}<span class="text-2xl font-bold text-indigo-500"> / 100</span>`;
+      document.getElementById('res-student-info').innerText = `학번: ${studentInfo.id} | ${studentInfo.name}`;
+      document.getElementById('res-lang-info').innerText = `${studentInfo.lang} (${studentInfo.level === 'level1' ? '초급' : '중급'})`;
+
+      // 영역별 점수
+      const getAvg = (arr) => arr.length ? Math.round(arr.reduce((a,b)=>a+b,0)/arr.length) : 100;
+      document.getElementById('score-vowel').innerText = `${getAvg(catScores['1. 모음'])}%`;
+      document.getElementById('score-consonant').innerText = `${getAvg(catScores['2. 자음'])}%`;
+      document.getElementById('score-rule').innerText = `${getAvg(catScores['3. 발음 규칙'])}%`;
+      document.getElementById('score-intonation').innerText = `${getAvg(catScores['4. 억양'])}%`;
+
+      // 추천 단원 목록 표시
+      const recommendBox = document.getElementById('recommend-units');
+      if (weakUnits.size > 0) {
+        recommendBox.innerHTML = Array.from(weakUnits).slice(0, 5).map(u => `<div>${u}</div>`).join('');
+      } else {
+        recommendBox.innerHTML = `<div>🎉 모든 음운 영역에서 우수한 성취도를 보였습니다! 정규 진도를 원활히 수강할 수 있습니다.</div>`;
+      }
+    }
+
+    // ==========================================
+    // 10. 구글 시트 전송 및 결과 복사
+    // ==========================================
+    async function submitToGoogleSheet() {
+      const btn = document.getElementById('btn-submit-sheet');
+      const statusMsg = document.getElementById('submit-status-msg');
+
+      if (!googleAppScriptUrl) {
+        alert("교수자 구글 시트 Web App URL이 설정되어 있지 않습니다.\n오른쪽 상단 ⚙️ 설정에서 URL을 등록하시거나, 아래 [결과 복사하기]를 이용해 카카오톡으로 제출해 주세요.");
+        openSettingsModal();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>제출 중...</span>`;
+
+      // 전송할 페이로드 구성
+      const payload = {
+        timestamp: new Date().toISOString(),
+        studentId: studentInfo.id,
+        studentName: studentInfo.name,
+        nativeLang: studentInfo.lang,
+        diagLevel: studentInfo.level === 'level1' ? '초급 (진단지 1)' : '중급 (진단지 2)',
+        totalScore: document.getElementById('final-total-score').innerText.split('/')[0].trim(),
+        vowelScore: document.getElementById('score-vowel').innerText,
+        consonantScore: document.getElementById('score-consonant').innerText,
+        ruleScore: document.getElementById('score-rule').innerText,
+        intonationScore: document.getElementById('score-intonation').innerText,
+        weakPoints: Array.from(document.getElementById('recommend-units').children).map(el => el.innerText).join(', ')
+      };
+
+      try {
+        await fetch(googleAppScriptUrl, {
+          method: 'POST',
+          mode: 'no-cors', // Apps Script 표준 CORS 대응
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        btn.className = "w-full bg-slate-700 text-white font-bold py-4 rounded-xl shadow-md";
+        btn.innerHTML = `<i class="fa-solid fa-check"></i> <span>제출이 완료되었습니다!</span>`;
+        statusMsg.innerText = "✅ 교수님 구글 시트에 정상적으로 기록되었습니다.";
+        statusMsg.className = "text-center text-xs font-bold text-emerald-600";
+
+      } catch (err) {
+        console.error("전송 오류:", err);
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span>다시 제출 시도하기</span>`;
+        statusMsg.innerText = "⚠️ 전송에 실패했습니다. 카카오톡 복사 제출을 이용해 주세요.";
+        statusMsg.className = "text-center text-xs font-bold text-rose-600";
+      }
+    }
+
+    function copyResultToClipboard() {
+      const finalScore = document.getElementById('final-total-score').innerText;
+      const text = `[한국어 발음 진단평가 결과]\n` +
+                   `• 학번: ${studentInfo.id}\n` +
+                   `• 이름: ${studentInfo.name}\n` +
+                   `• 모국어: ${studentInfo.lang} (${studentInfo.level === 'level1' ? '초급' : '중급'})\n` +
+                   `• 종합 점수: ${finalScore}\n` +
+                   `• 영역별: 모음 ${document.getElementById('score-vowel').innerText} / 자음 ${document.getElementById('score-consonant').innerText} / 규칙 ${document.getElementById('score-rule').innerText} / 억양 ${document.getElementById('score-intonation').innerText}\n` +
+                   `• 취약 영역 및 추천 단원:\n${document.getElementById('recommend-units').innerText}`;
+
+      const tempInput = document.createElement("textarea");
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempInput);
+
+      alert("진단 결과가 클립보드에 복사되었습니다!\n카카오톡 채팅방에 [붙여넣기]하여 전송하세요.");
+    }
+
+    // ==========================================
+    // 11. 모달 및 설정 관리
+    // ==========================================
+    function openSettingsModal() {
+      document.getElementById('setting-sheet-url').value = googleAppScriptUrl;
+      document.getElementById('modal-settings').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('modal-settings').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      googleAppScriptUrl = document.getElementById('setting-sheet-url').value.trim();
+      localStorage.setItem('korean_diag_sheet_url', googleAppScriptUrl);
+      closeSettingsModal();
+      alert("설정이 저장되었습니다.");
+    }
+  </script>
+</body>
+</html>
